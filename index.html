@@ -1022,6 +1022,7 @@
       function startSim() {
         if (running) return;
         running = true;
+        enterFullscreen();
         /* In auto mode there is no user gesture yet: browsers block audio
            until the first touch, so skip creating the AudioContext now —
            the first pointerdown unlocks it quietly (see controls handler). */
@@ -1142,6 +1143,9 @@
         clearAllTimers();
         stopAudio();
         releaseWake();
+        if (!autoMode && document.fullscreenElement) {
+          try { document.exitFullscreen(); } catch (e) {}
+        }
         world.classList.remove("glitching", "slice", "shake");
         $("flash").classList.remove("on");
         $("boot").classList.add("hidden");
@@ -1168,7 +1172,14 @@
         hideTimer = setTimeout(function () { c.classList.add("away"); }, 3600);
       }
       var cornerTaps = [];
+      /* Fullscreen needs a real tap (browser rule — no page can enter it
+         on load alone). So the very first tap anywhere enters fullscreen
+         for real, with navigation UI hidden where supported. In auto mode
+         that same tap also unlocks audio. No button, no prompt. */
+      document.addEventListener("pointerdown", function () { enterFullscreen(); }, { passive: true });
+      document.addEventListener("touchstart", function () { enterFullscreen(); }, { passive: true });
       stage.addEventListener("pointerdown", function (e) {
+        enterFullscreen();
         if (!running) return;
         if (autoMode) {
           /* first touch quietly unlocks audio — no prompt, no visible change */
@@ -1193,12 +1204,26 @@
         showControls();
       });
 
+      function enterFullscreen() {
+        if (document.fullscreenElement || document.webkitFullscreenElement) return;
+        try {
+          var el = document.documentElement;
+          if (el.requestFullscreen) {
+            var p = null;
+            try { p = el.requestFullscreen({ navigationUI: "hide" }); }
+            catch (e2) { p = el.requestFullscreen(); }
+            if (p && p.catch) p.catch(function () {
+              try { el.requestFullscreen(); } catch (e3) {}
+            });
+          } else if (el.webkitRequestFullscreen) {
+            el.webkitRequestFullscreen();
+          }
+        } catch (e) {}
+      }
       function toggleFullscreen() {
         try {
           if (document.fullscreenElement) document.exitFullscreen();
-          else if (document.documentElement.requestFullscreen) {
-            document.documentElement.requestFullscreen().catch(function () {});
-          }
+          else enterFullscreen();
         } catch (e) {}
       }
       function setSound(on) {
