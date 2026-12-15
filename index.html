@@ -151,6 +151,27 @@
       }
       @keyframes blinkdot { 50% { opacity: 0.15; } }
       #hud-clock { color: var(--text-hi); font-weight: 600; }
+      /* fake window close button: pure set dressing in the console chrome.
+         The HUD ignores pointer events, so the button opts back in. */
+      .tb-close {
+        pointer-events: auto;
+        min-height: 0;
+        width: 30px; height: 24px;
+        flex: none;
+        display: inline-flex; align-items: center; justify-content: center;
+        padding: 0;
+        background: transparent;
+        border: 1px solid var(--border);
+        border-radius: 3px;
+        color: var(--muted);
+        font-family: var(--mono);
+        font-size: 12px; line-height: 1;
+        transition: background 0.12s, color 0.12s, border-color 0.12s;
+      }
+      .tb-close:hover, .tb-close:focus-visible {
+        background: var(--red); border-color: var(--red); color: #fff; outline: none;
+      }
+      .tb-close:active { background: #c93a3e; border-color: #c93a3e; color: #fff; }
       @media (max-width: 560px) {
         .tb-status { display: none; }
         .topbar { gap: 8px; }
@@ -817,6 +838,7 @@
               <span class="tb-status"><span class="sdot"></span>LIGAÇÃO ATIVA</span>
               <span id="hud-clock">00:00:00</span>
               <span class="tb-rec"><span class="rdot"></span>REC</span>
+              <button class="tb-close" id="btn-fake-close" type="button" aria-label="Fechar consola">✕</button>
             </span>
           </div>
 
@@ -2026,6 +2048,16 @@
         if (!on) { stopTrack(); stopAudio(); }
         else if (running) { initAudio(); if (AC && AC.state === "suspended") AC.resume(); setHum(0.05); if (!$("reveal").classList.contains("hidden")) startTrack(); }
       }
+
+      /* The console's ✕ never closes anything: every tap is refused with the
+         big centred red warning, a short buzz and a shake of the console,
+         and the sequence just carries on. The only real way out stays the
+         secret 4-tap gesture (auto mode) / the control buttons (menu mode). */
+      $("btn-fake-close").addEventListener("click", function () {
+        buzz(60);
+        shake();
+        showAlert("ENCERRAMENTO BLOQUEADO — SESSÃO MANTIDA", "A SESSÃO NÃO PODE SER TERMINADA A PARTIR DESTE TERMINAL", 1600);
+      });
 
       $("btn-start").addEventListener("click", startSim);
       $("btn-stop").addEventListener("click", stopSim);
