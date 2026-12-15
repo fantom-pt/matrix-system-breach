@@ -182,7 +182,8 @@
       }
       #stats b { color: var(--green-hi); font-weight: normal; }
       @media (max-width: 560px) {
-        #stats { display: none; }
+        /* on phones only the rising transferred-data counter stays visible */
+        #stats .opt { display: none; }
         #log { width: calc(100vw - 24px); max-height: 36vh; }
       }
 
@@ -218,7 +219,7 @@
         transition: width 0.18s linear;
       }
       .mod.done { border-color: var(--green); }
-      .mod.done .mod-name::after { content: " — COMPLETE"; color: var(--green-hi); }
+      .mod.done .mod-name::after { content: " — CONCLUÍDO"; color: var(--green-hi); }
       .mod.active .mod-name { color: var(--green-hi); }
       .mod.queued { opacity: 0.45; }
 
@@ -247,6 +248,7 @@
         margin-bottom: 18px;
       }
       #boot-lines .ok { color: var(--green-hi); }
+      #boot-lines .err { color: var(--red-hi); text-shadow: 0 0 8px rgba(255,32,56,0.6); }
       .boot-bar { height: 14px; border: 1px solid var(--green); padding: 2px; }
       #boot-fill {
         height: 100%; width: 0%;
@@ -422,9 +424,124 @@
         display: flex; gap: 14px; justify-content: center; flex-wrap: wrap;
         margin-top: 20px;
       }
+      #reveal .rv-id {
+        position: absolute; top: 14%; left: 16px; right: 16px;
+        font-size: clamp(11px, 3.1vw, 15px);
+        line-height: 2;
+        color: var(--green-hi);
+        text-shadow: 0 0 8px rgba(0,255,65,0.85);
+        pointer-events: none;
+      }
+      #reveal .rv-id .cursor { animation: blinkdot 0.7s steps(2, end) infinite; }
       @media (prefers-reduced-motion: reduce) {
         #reveal img { animation: none; }
         #reveal .rv-scan { animation: none; }
+      }
+
+      /* brief RGB-split glitch at the peak moments */
+      #world.rgbsplit { animation: rgbshift 0.26s steps(2, end) 1; }
+      @keyframes rgbshift {
+        0% { transform: translate(0,0); filter: drop-shadow(-4px 0 rgba(255,0,60,0.55)) drop-shadow(4px 0 rgba(0,229,255,0.55)); }
+        30% { transform: translate(-5px,1px) skewX(1.5deg); filter: drop-shadow(5px 0 rgba(255,0,60,0.6)) drop-shadow(-5px 0 rgba(0,229,255,0.6)); }
+        60% { transform: translate(4px,-2px); filter: drop-shadow(-3px 0 rgba(255,0,60,0.5)) drop-shadow(3px 0 rgba(0,229,255,0.5)); }
+        100% { transform: translate(0,0); filter: none; }
+      }
+
+      /* ---------- fake front-camera viewfinder ---------- */
+      #camview {
+        position: absolute; inset: 0; z-index: 41;
+        background: radial-gradient(ellipse at center, rgba(0,26,7,0.5), rgba(0,0,0,0.97) 78%);
+      }
+      #camview .cam-rec {
+        position: absolute; top: calc(16px + env(safe-area-inset-top, 0px)); left: 16px;
+        color: var(--red-hi); letter-spacing: 0.3em;
+        font-size: clamp(12px, 3.2vw, 15px);
+        text-shadow: 0 0 10px rgba(255,32,56,0.8);
+      }
+      #camview .cam-dot {
+        display: inline-block; width: 10px; height: 10px; border-radius: 50%;
+        background: var(--red); margin-right: 8px; vertical-align: 0;
+        box-shadow: 0 0 12px var(--red);
+        animation: blinkdot 0.8s steps(2, end) infinite;
+      }
+      #camview .cam-cross {
+        position: absolute; top: 44%; left: 50%;
+        width: 132px; height: 132px;
+        transform: translate(-50%, -50%);
+        border: 2px solid rgba(0,255,65,0.75);
+        border-radius: 50%;
+        background: radial-gradient(circle, rgba(0,255,65,0.95) 0 2px, transparent 3.5px);
+        box-shadow: 0 0 24px rgba(0,255,65,0.3), inset 0 0 24px rgba(0,255,65,0.14);
+      }
+      #camview .cam-cross::before {
+        content: ""; position: absolute; left: 50%; top: -30px; bottom: -30px;
+        width: 1px; background: rgba(0,255,65,0.5);
+      }
+      #camview .cam-cross::after {
+        content: ""; position: absolute; top: 50%; left: -30px; right: -30px;
+        height: 1px; background: rgba(0,255,65,0.5);
+      }
+      #camview .cam-corner {
+        position: absolute; width: 30px; height: 30px; pointer-events: none;
+        border: 3px solid var(--green); opacity: 0.85;
+        filter: drop-shadow(0 0 8px rgba(0,255,65,0.8));
+      }
+      #camview .cam-corner.tl { top: 14px; left: 14px; border-right: none; border-bottom: none; }
+      #camview .cam-corner.tr { top: 14px; right: 14px; border-left: none; border-bottom: none; }
+      #camview .cam-corner.bl { bottom: 14px; left: 14px; border-right: none; border-top: none; }
+      #camview .cam-corner.br { bottom: 14px; right: 14px; border-left: none; border-top: none; }
+      #camview .cam-label {
+        position: absolute; left: 0; right: 0; bottom: 19%;
+        text-align: center; padding: 0 16px;
+        font-size: clamp(15px, 4.6vw, 23px);
+        letter-spacing: 0.16em;
+        color: var(--green-hi);
+        text-shadow: 0 0 14px rgba(0,255,65,0.9);
+      }
+      #camview .cam-sub {
+        position: absolute; left: 0; right: 0; bottom: calc(19% - 34px);
+        text-align: center;
+        font-size: clamp(10px, 2.8vw, 13px);
+        letter-spacing: 0.3em;
+        color: var(--green-dim);
+      }
+      #camview .cam-meta {
+        position: absolute; left: 16px;
+        bottom: calc(16px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)));
+        font-size: 10.5px; letter-spacing: 0.14em;
+        color: var(--green-dim);
+        text-shadow: 0 0 6px rgba(0,255,65,0.4);
+      }
+      #camview .cam-radar {
+        position: absolute; right: 16px;
+        bottom: calc(16px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)));
+        width: 76px; height: 76px; border-radius: 50%;
+        border: 1px solid rgba(0,255,65,0.6);
+        background:
+          radial-gradient(circle, transparent 0 32%, rgba(0,255,65,0.25) 32.5%, transparent 34%, transparent 64%, rgba(0,255,65,0.25) 65%, transparent 66.5%),
+          linear-gradient(rgba(0,255,65,0.16) 1px, transparent 1px),
+          linear-gradient(90deg, rgba(0,255,65,0.16) 1px, transparent 1px);
+        background-size: 100% 100%, 100% 25%, 25% 100%;
+        overflow: hidden;
+        box-shadow: 0 0 16px rgba(0,255,65,0.25), inset 0 0 18px rgba(0,255,65,0.12);
+      }
+      #camview .cam-radar::before {
+        content: ""; position: absolute; inset: 0; border-radius: 50%;
+        background: conic-gradient(from 0deg, rgba(0,255,65,0.55), transparent 60deg);
+        animation: radarsweep 1.6s linear infinite;
+      }
+      #camview .cam-radar::after {
+        content: ""; position: absolute; top: 30%; left: 62%;
+        width: 5px; height: 5px; border-radius: 50%;
+        background: var(--red); box-shadow: 0 0 8px var(--red);
+        animation: blinkdot 1.6s steps(2, end) infinite;
+      }
+      @keyframes radarsweep { to { transform: rotate(360deg); } }
+      @media (prefers-reduced-motion: reduce) {
+        #camview .cam-dot { animation: none; }
+        #camview .cam-radar::before { animation: none; }
+        #camview .cam-radar::after { animation: none; }
+        #world.rgbsplit { animation: none; }
       }
 
       /* ---------- menu ---------- */
@@ -534,49 +651,64 @@
         <div id="hud" class="hidden">
           <div class="hud-top">
             <span><span class="dot"></span>REC&nbsp;&nbsp;<span id="hud-clock">00:00:00</span></span>
-            <span class="hud-mid">INTRUSION://ACTIVE</span>
-            <span class="hud-sim">SIMULATION</span>
+            <span class="hud-mid">INTRUSÃO://ATIVA</span>
+            <span class="hud-sim">SIMULAÇÃO</span>
           </div>
           <div id="log" aria-hidden="true"></div>
           <div id="stats" aria-hidden="true">
-            NODE <b id="st-node">185.220.••.••</b><br />
-            UPLINK <b id="st-up">0.0 Mb/s</b><br />
-            CPU <b id="st-cpu">12%</b><br />
-            TRACE <b id="st-trace">MASKED</b>
+            <div class="opt">NÓ <b id="st-node">185.220.••.••</b></div>
+            <div class="opt">LIGAÇÃO <b id="st-up">0.0 Mb/s</b></div>
+            <div class="opt">CPU <b id="st-cpu">12%</b></div>
+            <div class="opt">BATERIA <b id="st-bat">—</b></div>
+            <div>DADOS <b id="st-data">0,0 MB</b></div>
+            <div class="opt">RASTO <b id="st-trace">OCULTO</b></div>
           </div>
           <div id="modules"></div>
         </div>
 
         <div id="boot" class="hidden">
           <div class="boot-inner">
-            <div class="boot-title">SYSTEM INITIALIZING<span class="cursor">_</span></div>
+            <div class="boot-title">A INICIAR O SISTEMA<span class="cursor">_</span></div>
             <div id="boot-lines"></div>
             <div class="boot-bar"><div id="boot-fill"></div></div>
-            <div class="boot-pct">LOADING&nbsp;&nbsp;<span id="boot-pct">0</span>%</div>
+            <div class="boot-pct">A CARREGAR&nbsp;&nbsp;<span id="boot-pct">0</span>%</div>
           </div>
         </div>
 
         <div id="alert" class="hidden">
           <div class="alert-box">
-            <div class="alert-tag">⚠ WARNING ⚠</div>
-            <div id="alert-text">SECURITY BREACH</div>
-            <div id="alert-sub">THREAT LEVEL: CRITICAL</div>
+            <div class="alert-tag">⚠ AVISO ⚠</div>
+            <div id="alert-text">FALHA DE SEGURANÇA</div>
+            <div id="alert-sub">NÍVEL DE AMEAÇA: CRÍTICO</div>
           </div>
         </div>
 
         <div id="takeover" class="hidden">
-          <div class="tk-small">ALL SECURITY LAYERS NEUTRALIZED</div>
-          <h1 class="tk-title glitch" id="tk-title" data-text="SYSTEM TAKEOVER COMPLETE.">SYSTEM TAKEOVER COMPLETE.</h1>
+          <div class="tk-small">TODAS AS CAMADAS DE SEGURANÇA NEUTRALIZADAS</div>
+          <h1 class="tk-title glitch" id="tk-title" data-text="CONTROLO TOTAL DO SISTEMA.">CONTROLO TOTAL DO SISTEMA.</h1>
           <div class="tk-lines">
-            ROOT ACCESS .......... <span class="red">GRANTED</span><br />
-            FIREWALL .............. <span class="red">DISABLED</span><br />
-            DEVICE STATUS ......... <span class="red">COMPROMISED</span><br />
-            CONNECTION ............ HELD OPEN
+            ACESSO ROOT ........... <span class="red">CONCEDIDO</span><br />
+            FIREWALL .............. <span class="red">DESATIVADA</span><br />
+            ESTADO DO DISPOSITIVO . <span class="red">COMPROMETIDO</span><br />
+            LIGAÇÃO ............... MANTIDA ABERTA
           </div>
           <div class="tk-btns">
-            <button class="btn" id="btn-restart" type="button">[ RESTART ]</button>
-            <button class="btn red" id="btn-tk-stop" type="button">[ TERMINATE ]</button>
+            <button class="btn" id="btn-restart" type="button">[ REINICIAR ]</button>
+            <button class="btn red" id="btn-tk-stop" type="button">[ TERMINAR ]</button>
           </div>
+        </div>
+
+        <div id="camview" class="hidden">
+          <div class="cam-rec"><span class="cam-dot"></span>REC</div>
+          <div class="cam-cross"></div>
+          <div class="cam-corner tl"></div>
+          <div class="cam-corner tr"></div>
+          <div class="cam-corner bl"></div>
+          <div class="cam-corner br"></div>
+          <div class="cam-label">A ACEDER À CÂMARA FRONTAL…</div>
+          <div class="cam-sub">CÂMARA 01 · A CAPTAR ROSTO</div>
+          <div class="cam-meta">CÂMARA FRONTAL · ISO 800 · 1/60 · f/1.9</div>
+          <div class="cam-radar"></div>
         </div>
 
         <div id="reveal" class="hidden">
@@ -588,13 +720,14 @@
             <div class="rv-corner tr"></div>
             <div class="rv-corner bl"></div>
             <div class="rv-corner br"></div>
-            <div class="rv-top">FACIAL SCAN :: MATCH 99.7%</div>
+            <div class="rv-top">RECONHECIMENTO FACIAL :: CORRESPONDÊNCIA 99,7%</div>
+            <div class="rv-id" id="rv-id" aria-hidden="true"></div>
             <div class="rv-bottom">
-              <div class="rv-title glitch" id="rv-title" data-text="OPERATOR IDENTIFIED">OPERATOR IDENTIFIED</div>
-              <div class="rv-sub">THE BREACH CAME FROM INSIDE</div>
+              <div class="rv-title glitch" id="rv-title" data-text="OPERADOR IDENTIFICADO">OPERADOR IDENTIFICADO</div>
+              <div class="rv-sub">A INTRUSÃO VEIO DE DENTRO</div>
               <div class="rv-btns">
-                <button class="btn" id="btn-rv-restart" type="button">[ RESTART ]</button>
-                <button class="btn red" id="btn-rv-stop" type="button">[ TERMINATE ]</button>
+                <button class="btn" id="btn-rv-restart" type="button">[ REINICIAR ]</button>
+                <button class="btn red" id="btn-rv-stop" type="button">[ TERMINAR ]</button>
               </div>
             </div>
           </div>
@@ -607,17 +740,17 @@
       <div id="flash"></div>
 
       <div id="menu">
-        <div class="menu-over">INCOMING TRANSMISSION</div>
+        <div class="menu-over">TRANSMISSÃO A CHEGAR</div>
         <h1 class="menu-title glitch" id="menu-title" data-text="SYSTEM">SYSTEM</h1>
         <div class="menu-sub">SPORT</div>
         <p class="menu-desc">
           Sequência cinematográfica de intrusão: chuva de código, alertas de segurança,
           quebra de firewall e controlo total do sistema — em ecrã inteiro.
         </p>
-        <button class="btn primary" id="btn-start" type="button">[ START ]</button>
+        <button class="btn primary" id="btn-start" type="button">[ INICIAR ]</button>
         <div class="menu-row">
-          <button class="btn" id="btn-sound" type="button">SOUND: ON</button>
-          <button class="btn" id="btn-fs" type="button">[ FULLSCREEN ]</button>
+          <button class="btn" id="btn-sound" type="button">SOM: LIGADO</button>
+          <button class="btn" id="btn-fs" type="button">[ ECRÃ INTEIRO ]</button>
         </div>
         <p class="menu-note">
           Simulação feita para entretenimento. Não acede a dados, contas,
@@ -631,9 +764,9 @@
       </div>
 
       <div id="controls" class="hidden away">
-        <button class="btn red" id="btn-stop" type="button">[ STOP ]</button>
-        <button class="btn" id="btn-sound2" type="button">SOUND: ON</button>
-        <button class="btn" id="btn-fs2" type="button">[ FULLSCREEN ]</button>
+        <button class="btn red" id="btn-stop" type="button">[ PARAR ]</button>
+        <button class="btn" id="btn-sound2" type="button">SOM: LIGADO</button>
+        <button class="btn" id="btn-fs2" type="button">[ ECRÃ INTEIRO ]</button>
       </div>
     </div>
 
@@ -651,21 +784,104 @@
         for (var i = 0; i < n; i++) s += "0123456789ABCDEF"[ri(0, 15)];
         return s;
       }
+      /* haptics: a short buzz sells the impact on phones. Local only, no
+         permission needed; browsers may ignore it until the first touch on
+         screen, in which case the later patterns still land. */
+      function buzz(pattern) {
+        try { if (navigator.vibrate) navigator.vibrate(pattern); } catch (e) {}
+      }
 
       var stage = $("stage"), world = $("world");
       var autoMode = document.documentElement.classList.contains("automode");
 
+      function pad2(n) { return (n < 10 ? "0" : "") + n; }
+      function timeStr(d) {
+        d = d || new Date();
+        return pad2(d.getHours()) + ":" + pad2(d.getMinutes()) + ":" + pad2(d.getSeconds());
+      }
+
+      /* ================= REAL DEVICE DATA (read locally, never sent) =================
+         Everything below is read from the viewer's own browser, on their own
+         phone, and only ever rendered on their own screen: device model from
+         the user agent, battery level via navigator.getBattery() where the
+         browser offers it, the exact device clock and the system language.
+         Nothing leaves the device — it just makes the "extraction" look real
+         because, on screen, it is. */
+      var deviceInfo = { model: "DISPOSITIVO", os: "", osVer: "", battery: null, charging: false, lang: navigator.language || "—", conn: "", screenRes: "" };
+      function detectDevice() {
+        var ua = navigator.userAgent || "";
+        var model = null, os = "", osVer = "", m;
+        if (/Android/.test(ua)) {
+          os = "Android";
+          m = ua.match(/Android[^;]*;\s*([^;)]+?)(?:\s+Build\/|\))/);
+          if (m) model = m[1].trim();
+          m = ua.match(/Android (\d+(?:\.\d+)?)/);
+          if (m) osVer = "Android " + m[1];
+        } else if (/iPhone/.test(ua)) { model = "iPhone"; os = "iOS"; }
+        else if (/iPad/.test(ua)) { model = "iPad"; os = "iOS"; }
+        else if (/Windows/.test(ua)) { os = "Windows"; model = "PC"; osVer = "Windows"; }
+        else if (/Macintosh/.test(ua)) { os = "macOS"; model = "Mac"; }
+        else if (/Linux/.test(ua)) { os = "Linux"; model = "PC"; }
+        if (/iPhone|iPad/.test(ua)) {
+          m = ua.match(/OS (\d+)_(\d+)/);
+          if (m) osVer = "iOS " + m[1] + "." + m[2];
+        }
+        if (/Macintosh/.test(ua)) {
+          m = ua.match(/Mac OS X (\d+)[_.](\d+)/);
+          if (m) osVer = "macOS " + m[1] + "." + m[2];
+        }
+        if (model) deviceInfo.model = model;
+        deviceInfo.os = os;
+        deviceInfo.osVer = osVer;
+        /* connection type (4G/5G/Wi-Fi) where the browser exposes it */
+        try {
+          var nc = navigator.connection;
+          if (nc) {
+            if (nc.type === "wifi") deviceInfo.conn = "Wi-Fi";
+            else if (nc.effectiveType) deviceInfo.conn = nc.effectiveType.toUpperCase();
+            else if (nc.type === "cellular") deviceInfo.conn = "REDE MÓVEL";
+          }
+        } catch (e) {}
+        /* real screen resolution of the device showing the page */
+        try {
+          deviceInfo.screenRes = window.screen.width + "×" + window.screen.height +
+            (window.devicePixelRatio ? " @" + window.devicePixelRatio + "x" : "");
+        } catch (e) {}
+        if (navigator.userAgentData && navigator.userAgentData.getHighEntropyValues) {
+          navigator.userAgentData.getHighEntropyValues(["model", "platform"]).then(function (d) {
+            if (d.model) deviceInfo.model = d.model;
+            if (d.platform) deviceInfo.os = d.platform;
+          }).catch(function () {});
+        }
+        if (navigator.getBattery) {
+          navigator.getBattery().then(function (b) {
+            function upd() {
+              deviceInfo.battery = Math.round(b.level * 100);
+              deviceInfo.charging = !!b.charging;
+              var el = $("st-bat");
+              if (el) el.textContent = deviceInfo.battery + "%";
+            }
+            upd();
+            b.addEventListener("levelchange", upd);
+            b.addEventListener("chargingchange", upd);
+          }).catch(function () {});
+        }
+      }
+      detectDevice();
+
       /* Sequence timing. Auto (link) mode is the compressed cut: the whole
-         show — boot, rain, the five red warnings, takeover — lands on the
-         operator photo in about 5 seconds. Menu mode keeps the long cut. */
+         show — boot (with the 97% stall and the ACCESS DENIED retry), rain,
+         the five red warnings, takeover and the fake camera viewfinder —
+         lands on the operator photo in about six seconds. Menu mode keeps
+         the long cut. */
       var T = autoMode ? {
-        boot: 850, bootLine: 105,
-        alerts: [950, 1600, 2250, 2900, 3550], alertDur: 600,
-        finalize: 3750, takeover: 4000, revealDelay: 500
+        boot: 620, bootLine: 105, denyStall: 260, denyDur: 520, bootFinish: 240,
+        alerts: [750, 1400, 2050, 2650, 3200], alertDur: 550,
+        finalize: 3350, takeover: 3600, revealDelay: 450, camDur: 550
       } : {
-        boot: 3100, bootLine: 430,
+        boot: 2300, bootLine: 430, denyStall: 800, denyDur: 1200, bootFinish: 420,
         alerts: [5000, 12500, 20000, 27500, 34500], alertDur: 2900,
-        finalize: 39500, takeover: 42500, revealDelay: 6000
+        finalize: 39500, takeover: 42500, revealDelay: 6000, camDur: 900
       };
 
       /* ============================== MATRIX RAIN ============================== */
@@ -994,63 +1210,142 @@
 
       /* ============================== HUD: clock / stats / log ============================== */
       function tickClock() {
-        var d = new Date();
-        function p(n) { return (n < 10 ? "0" : "") + n; }
-        $("hud-clock").textContent = p(d.getHours()) + ":" + p(d.getMinutes()) + ":" + p(d.getSeconds());
+        $("hud-clock").textContent = timeStr();
       }
       setInterval(tickClock, 1000); tickClock();
 
       var LOG_POOL = [
-        function () { return "> probing port " + pick([22, 80, 443, 8080, 31337]) + " ......... OPEN"; },
-        function () { return "> spoofing handshake :: node 185.220." + ri(10, 99) + "." + ri(10, 250); },
-        function () { return "> injecting payload @ 0x" + hex(6) + " ... OK"; },
-        function () { return "> dumping memory segment " + hex(4) + "-" + hex(4); },
-        function () { return "> brute-force dictionary :: " + ri(12, 98) + "% complete"; },
-        function () { return "> escalating privileges -> uid=0(root)"; },
-        function () { return "> intercepting packet stream #" + ri(10000, 99999); },
-        function () { return "> decrypting block " + hex(8) + " [" + ri(2, 64) + " rounds]"; },
-        function () { return "> routing through " + ri(3, 9) + " proxy nodes ... trace masked"; },
-        function () { return "> kernel hook installed @ sys_call " + ri(100, 340); },
-        function () { return "> exfiltrating shard " + ri(1, 48) + "/48 :: " + ri(40, 900) + " KB"; },
-        function () { return "> bypassing signature check ... PATCHED"; },
-        function () { return "> session token forged :: " + hex(12).toLowerCase(); },
-        function () { return "> wiping access logs ......... DONE"; },
-        function () { return "> heartbeat spoof accepted by watchdog"; },
-        function () { return "> loading exploit module [" + pick(["GHOST", "VIPER", "SPECTRE", "ZERO-DAY", "PHANTOM"]) + "-" + ri(2, 9) + "." + ri(0, 9) + "]"; }
+        function () { return "> a sondar porta " + pick([22, 80, 443, 8080, 31337]) + " ......... ABERTA"; },
+        function () { return "> handshake falsificado :: nó 185.220." + ri(10, 99) + "." + ri(10, 250); },
+        function () { return "> a injetar carga útil @ 0x" + hex(6) + " ... OK"; },
+        function () { return "> a despejar segmento de memória " + hex(4) + "-" + hex(4); },
+        function () { return "> força bruta ao dicionário :: " + ri(12, 98) + "% concluído"; },
+        function () { return "> a escalar privilégios -> uid=0(root)"; },
+        function () { return "> a intercetar fluxo de pacotes #" + ri(10000, 99999); },
+        function () { return "> a decifrar bloco " + hex(8) + " [" + ri(2, 64) + " voltas]"; },
+        function () { return "> a encaminhar por " + ri(3, 9) + " nós proxy ... rasto oculto"; },
+        function () { return "> gancho no núcleo instalado @ chamada " + ri(100, 340); },
+        function () { return "> a extrair fragmento " + ri(1, 48) + "/48 :: " + ri(40, 900) + " KB"; },
+        function () { return "> a contornar verificação de assinatura ... APLICADO"; },
+        function () { return "> token de sessão forjado :: " + hex(12).toLowerCase(); },
+        function () { return "> a apagar registos de acesso ......... CONCLUÍDO"; },
+        function () { return "> batimento falsificado aceite pelo vigilante"; },
+        function () { return "> a carregar módulo de exploração [" + pick(["FANTASMA", "VÍBORA", "ESPECTRO", "DIA-ZERO", "SOMBRA"]) + "-" + ri(2, 9) + "." + ri(0, 9) + "]"; },
+        function () { return "> ping 185.220." + ri(10, 99) + "." + ri(10, 250) + " — resposta em " + ri(6, 120) + " ms"; },
+        function () { var s = "> 0x" + hex(4) + "  "; for (var i = 0; i < 8; i++) s += hex(2) + " "; return s + " …"; },
+        function () { return "root@sistema:~# ./intrusao --silencioso --alvo local"; },
+        function () { return extFileLine(); }
       ];
       var logEl = $("log");
       function addLog(text, cls) {
         var div = document.createElement("div");
         if (cls) div.className = cls;
-        div.textContent = text;
+        /* every terminal line is stamped with the device's real, running clock */
+        div.textContent = "[" + timeStr() + "] " + text;
         logEl.appendChild(div);
         while (logEl.children.length > 42) logEl.removeChild(logEl.firstChild);
         if (soundOn && Math.random() < 0.3) keyBlip();
       }
       function startLogStream() {
-        addLog("> uplink established :: encrypted tunnel v9", "hi");
-        addLog("> target locked :: this device", "amber");
+        addLog("> ligação estabelecida :: túnel encriptado v9", "hi");
+        addLog("> alvo fixado :: este dispositivo", "amber");
+        /* the "extracted" data is real: read from this very device, above */
+        later(500, function () {
+          addLog("> dispositivo identificado :: " + deviceInfo.model + (deviceInfo.osVer ? " (" + deviceInfo.osVer + ")" : deviceInfo.os ? " (" + deviceInfo.os + ")" : ""), "hi");
+          if (deviceInfo.battery !== null) {
+            addLog("> bateria extraída :: " + deviceInfo.battery + "%" + (deviceInfo.charging ? " — a carregar" : ""), "amber");
+          }
+          if (deviceInfo.conn) addLog("> tipo de ligação :: " + deviceInfo.conn, "dim");
+          if (deviceInfo.screenRes) addLog("> resolução do ecrã :: " + deviceInfo.screenRes, "dim");
+          addLog("> idioma do sistema :: " + deviceInfo.lang, "dim");
+          addLog("> hora do dispositivo :: " + timeStr() + " — sincronizada", "dim");
+        });
+        startTriangulation();
+        startExtractionTheater();
         every(430, function () {
           var r = Math.random();
-          if (r < 0.06) addLog("!! countermeasure detected — rerouting", "red");
+          if (r < 0.06) addLog("!! contramedida detetada — a redirecionar", "red");
           else if (r < 0.14) addLog(pick(LOG_POOL)(), "dim");
           else addLog(pick(LOG_POOL)(), "");
         });
+        dataMB = 0;
+        $("st-data").textContent = "0,0 MB";
         every(2600, function () {
           $("st-up").textContent = rnd(4, 96).toFixed(1) + " Mb/s";
           $("st-cpu").textContent = ri(38, 99) + "%";
           $("st-node").textContent = "185.220." + ri(10, 99) + "." + ri(10, 250);
+          if (deviceInfo.battery !== null) $("st-bat").textContent = deviceInfo.battery + "%";
+          /* theatrical counter: "transferred data" climbing all through the run */
+          dataMB += rnd(2.5, 11);
+          $("st-data").textContent = dataMB.toFixed(1).replace(".", ",") + " MB";
         });
+      }
+
+      /* fake GPS fix: the coordinates converge, decimal by decimal, on a
+         final fix — pure theatre, no real location is ever read */
+      var gpsFix = null, dataMB = 0;
+      function coordsStr() {
+        var f = gpsFix || { lat: rnd(36.9, 43.8), lon: -rnd(6.2, 9.6) };
+        return f.lat.toFixed(5) + "° N · " + Math.abs(f.lon).toFixed(5) + "° O";
+      }
+      function startTriangulation() {
+        later(autoMode ? 1150 : 2200, function () {
+          if (!running) return;
+          addLog("> A TRIANGULAR SINAL GPS…", "amber");
+          var lat = rnd(36.9, 43.8), lon = -rnd(6.2, 9.6);
+          gpsFix = { lat: lat, lon: lon };
+          var line = document.createElement("div");
+          line.className = "hi";
+          logEl.appendChild(line);
+          while (logEl.children.length > 42) logEl.removeChild(logEl.firstChild);
+          var stepMs = autoMode ? 170 : 480;
+          for (var d = 1; d <= 5; d++) {
+            (function (dec, last) {
+              later(stepMs * dec, function () {
+                if (!running) return;
+                var j = Math.pow(10, -dec) * 4;
+                var la = (lat + (last ? 0 : rnd(-j, j))).toFixed(dec);
+                var lo = Math.abs(lon + (last ? 0 : rnd(-j, j))).toFixed(dec);
+                line.textContent = "[" + timeStr() + "] > LAT " + la + " · LON " + lo + (last ? " — FIX OBTIDO" : " · a convergir…");
+              });
+            })(d, d === 5);
+          }
+        });
+      }
+
+      /* theatrical "extraction": invented counters and plausible generic
+         filenames scrolling past — nothing real is read or copied */
+      var EXT_FILES = ["IMG_2041.jpg", "IMG_2042.jpg", "DCIM/Camera/VID_0873.mp4", "backup_mensagens.db", "contactos_export.vcf", "notas_voz_14.opus", "documentos/contrato.pdf", "whatsapp_backup.crypt14", "IMG_1987.jpg", "captura_ecra_2214.png"];
+      function extFileLine() {
+        return "> a copiar " + pick(EXT_FILES) + " (" + rnd(0.4, 9.8).toFixed(1).replace(".", ",") + " MB)";
+      }
+      function startExtractionTheater() {
+        if (autoMode) {
+          later(1500, function () { addLog("> CONTACTOS: " + ri(80, 340) + " encontrados", ""); });
+          later(2050, function () { addLog("> FOTOGRAFIAS: " + ri(900, 3200) + " ficheiros detetados", ""); });
+          later(2600, function () { addLog(extFileLine(), "dim"); });
+          later(3150, function () { addLog("> MENSAGENS: a analisar… " + ri(1200, 5400) + " conversas", ""); });
+        } else {
+          later(3000, function () { addLog("> a varrer armazenamento interno…", "dim"); });
+          later(5600, function () { addLog("> CONTACTOS: " + ri(80, 340) + " encontrados", ""); });
+          later(8600, function () { addLog("> FOTOGRAFIAS: " + ri(900, 3200) + " ficheiros detetados", ""); });
+          later(11800, function () { addLog(extFileLine(), "dim"); });
+          later(15200, function () { addLog("> MENSAGENS: a analisar… " + ri(1200, 5400) + " conversas", ""); });
+          later(18900, function () { addLog(extFileLine(), "dim"); });
+          later(22600, function () { addLog("> GALERIA: miniaturas copiadas :: " + ri(300, 1400) + " itens", "dim"); });
+          later(26800, function () { addLog(extFileLine(), "dim"); });
+          later(31200, function () { addLog("> HISTÓRICO DE NAVEGAÇÃO: " + ri(400, 2600) + " entradas extraídas", ""); });
+        }
       }
 
       /* ============================== PROGRESS MODULES ============================== */
       var MODULES = [
-        { name: "FIREWALL BYPASS", dur: 12000 },
-        { name: "ENCRYPTION CRACK", dur: 17000 },
-        { name: "KERNEL INJECTION", dur: 15000 },
-        { name: "PRIVILEGE ESCALATION", dur: 19000 },
-        { name: "DATA EXFILTRATION", dur: 21000 },
-        { name: "ROOT ACCESS", dur: 23000 }
+        { name: "CONTORNO DA FIREWALL", dur: 12000 },
+        { name: "QUEBRA DE ENCRIPTAÇÃO", dur: 17000 },
+        { name: "INJEÇÃO NO NÚCLEO", dur: 15000 },
+        { name: "ESCALADA DE PRIVILÉGIOS", dur: 19000 },
+        { name: "EXTRAÇÃO DE DADOS", dur: 21000 },
+        { name: "ACESSO ROOT", dur: 23000 }
       ];
       var modEls = [];
       function buildModules() {
@@ -1096,13 +1391,13 @@
               m.done = true;
               m.root.classList.remove("active");
               m.root.classList.add("done");
-              addLog("> module complete :: " + m.root.querySelector(".mod-name").textContent, "hi");
+              addLog("> módulo concluído :: " + m.root.querySelector(".mod-name").textContent, "hi");
               beep(1180, 0.09, "square", 0.1);
             } else allDone = false;
           });
           if (allDone && !loggedAll) {
             loggedAll = true;
-            addLog("> all modules at 100% — awaiting final override", "amber");
+            addLog("> todos os módulos a 100% — a aguardar ordem final", "amber");
           }
         });
       }
@@ -1117,6 +1412,13 @@
           world.classList.remove("slice");
         }, ms || ri(140, 320));
       }
+      function rgbGlitch() {
+        if (REDUCED) return;
+        world.classList.remove("rgbsplit");
+        void world.offsetWidth;
+        world.classList.add("rgbsplit");
+        setTimeout(function () { world.classList.remove("rgbsplit"); }, 300);
+      }
       function shake() {
         if (REDUCED) return;
         world.classList.remove("shake");
@@ -1126,7 +1428,7 @@
       }
       function showAlert(text, sub, dur) {
         $("alert-text").textContent = text;
-        $("alert-sub").textContent = sub || "THREAT LEVEL: CRITICAL";
+        $("alert-sub").textContent = sub || "NÍVEL DE AMEAÇA: CRÍTICO";
         $("alert").classList.remove("hidden");
         $("flash").classList.add("on");
         alarmSound();
@@ -1138,12 +1440,12 @@
 
       /* ============================== BOOT ============================== */
       var BOOT_LINES = [
-        "> mounting virtual interface ......... OK",
-        "> establishing dark uplink ........... OK",
-        "> loading intrusion framework v9.3 ... OK",
-        "> masking origin / 7 proxy hops ...... OK",
-        "> target acquired :: THIS DEVICE",
-        "> deploying breach sequence .........."
+        "> a montar interface virtual ......... OK",
+        "> a estabelecer ligação oculta ....... OK",
+        "> a carregar estrutura de intrusão v9.3 ... OK",
+        "> a ocultar origem / 7 proxies ....... OK",
+        "> alvo adquirido :: ESTE DISPOSITIVO",
+        "> a lançar sequência de intrusão ......"
       ];
       function runBoot(done) {
         $("boot").classList.remove("hidden");
@@ -1155,19 +1457,50 @@
           later(120 + i * T.bootLine, function () {
             var div = document.createElement("div");
             div.textContent = line;
-            if (line.indexOf("target acquired") === 0) div.className = "ok";
+            if (line.indexOf("alvo adquirido") > -1) div.className = "ok";
             linesEl.appendChild(div);
             beep(ri(500, 900), 0.04, "square", 0.06);
           });
         });
         var iv = setInterval(function () {
-          /* progress = max(tick count, wall clock): completes even if one stalls */
+          /* progress = max(tick count, wall clock): completes even if one stalls.
+             The bar races to 97% — and jams there. The host refuses the
+             handshake, ACCESS DENIED flashes red, and only the forged retry
+             pushes it through to 100%. Failure first sells the success. */
           bootTicks++;
           var elapsed = Math.max(bootTicks * 50, Date.now() - bootStart);
-          p = Math.min(100, (elapsed / T.boot) * 100);
+          p = Math.min(97, (elapsed / T.boot) * 97);
           fill.style.width = p + "%";
           pct.textContent = Math.floor(p);
-          if (p >= 100) { clearInterval(iv); done(); }
+          if (p >= 97) {
+            clearInterval(iv);
+            var errLine = document.createElement("div");
+            errLine.className = "err";
+            errLine.textContent = "> ERRO: handshake recusado pelo anfitrião — ligação pendurada a 97%";
+            linesEl.appendChild(errLine);
+            beep(196, 0.22, "sawtooth", 0.12);
+            later(T.denyStall, function () {
+              showAlert("ACESSO NEGADO", "CREDENCIAIS REJEITADAS — A FORÇAR NOVA TENTATIVA", T.denyDur);
+              buzz([70, 50, 70]); /* short double jolt as the host slams the door */
+              later(T.denyDur + 160, function () {
+                var okLine = document.createElement("div");
+                okLine.className = "ok";
+                okLine.textContent = "> credenciais forjadas aceites — acesso concedido";
+                linesEl.appendChild(okLine);
+                beep(880, 0.1, "square", 0.1);
+                var p2 = 97, fTicks = 0, fStart = Date.now();
+                var iv2 = setInterval(function () {
+                  fTicks++;
+                  var fe = Math.max(fTicks * 40, Date.now() - fStart);
+                  p2 = Math.min(100, 97 + (fe / T.bootFinish) * 3);
+                  fill.style.width = p2 + "%";
+                  pct.textContent = Math.floor(p2);
+                  if (p2 >= 100) { clearInterval(iv2); done(); }
+                }, 40);
+                intervals.push(iv2);
+              });
+            });
+          }
         }, 50);
         intervals.push(iv);
       }
@@ -1201,10 +1534,13 @@
 
         $("menu").classList.add("hidden");
         $("takeover").classList.add("hidden");
+        $("camview").classList.add("hidden");
         $("reveal").classList.add("hidden");
         $("alert").classList.add("hidden");
         $("hud").classList.add("hidden");
         logEl.innerHTML = "";
+        $("rv-id").innerHTML = "";
+        gpsFix = null;
         buildModules();
         showControls();
         rainTarget = 0.55;
@@ -1228,34 +1564,34 @@
 
           /* the five red warnings */
           later(T.alerts[0], function () {
-            showAlert("UNAUTHORIZED ACCESS DETECTED", "ORIGIN: UNKNOWN NODE — TRACE FAILED");
-            addLog("!! UNAUTHORIZED ACCESS flagged by system", "red");
+            showAlert("ACESSO NÃO AUTORIZADO DETETADO", "ORIGEM: NÓ DESCONHECIDO — RASTO FALHOU");
+            addLog("!! ACESSO NÃO AUTORIZADO assinalado pelo sistema", "red");
             glitchBurst(300);
           });
           later(T.alerts[1], function () {
-            showAlert("SECURITY BREACH", "PERIMETER INTEGRITY: 0%");
-            addLog("!! SECURITY BREACH — perimeter collapsed", "red");
+            showAlert("FALHA DE SEGURANÇA", "INTEGRIDADE DO PERÍMETRO: 0%");
+            addLog("!! FALHA DE SEGURANÇA — perímetro colapsado", "red");
             shake();
           });
           later(T.alerts[2], function () {
-            showAlert("DEVICE COMPROMISED", "INTEGRITY CHECK FAILED");
-            addLog("!! DEVICE COMPROMISED — control transferred", "red");
+            showAlert("DISPOSITIVO COMPROMETIDO", "VERIFICAÇÃO DE INTEGRIDADE FALHOU");
+            addLog("!! DISPOSITIVO COMPROMETIDO — controlo transferido", "red");
             glitchBurst(420); shake();
           });
           later(T.alerts[3], function () {
-            showAlert("FIREWALL DISABLED", "ALL FILTER RULES PURGED");
-            addLog("!! FIREWALL DISABLED — ports wide open", "red");
+            showAlert("FIREWALL DESATIVADA", "TODAS AS REGRAS APAGADAS");
+            addLog("!! FIREWALL DESATIVADA — portas totalmente abertas", "red");
           });
           later(T.alerts[4], function () {
-            showAlert("SYSTEM OVERRIDE", "MANUAL CONTROL REVOKED");
-            addLog("!! SYSTEM OVERRIDE engaged", "red");
+            showAlert("CONTROLO DO SISTEMA ASSUMIDO", "CONTROLO MANUAL REVOGADO");
+            addLog("!! CONTROLO DO SISTEMA assumido", "red");
             glitchBurst(500); shake();
             setHum(0.075);
           });
 
           later(T.finalize, function () {
-            addLog("> finalizing takeover protocol ...", "hi");
-            addLog("> locking session :: permanent channel open", "hi");
+            addLog("> a finalizar protocolo de controlo ...", "hi");
+            addLog("> a fixar sessão :: canal permanente aberto", "hi");
           });
           later(T.takeover, showTakeover);
         });
@@ -1269,7 +1605,9 @@
         $("takeover").classList.remove("hidden");
         rainTarget = 0.45;
         setHum(0.03);
+        buzz([90, 50, 90, 50, 280]); /* the takeover lands in the hand, not just on screen */
         sweepSound();
+        rgbGlitch();
         glitchBurst(600);
         var tk = $("tk-title");
         tk.classList.add("on");
@@ -1288,32 +1626,82 @@
       function showReveal() {
         if (!running) return;
         $("takeover").classList.add("hidden");
-        $("reveal").classList.remove("hidden");
-        /* the music lands exactly with the photo — not a beat before */
-        if (soundOn) {
-          initAudio();
-          if (AC && AC.state === "suspended") { try { AC.resume(); } catch (e) {} }
-          startTrack();
-        }
-        rainTarget = 0.3;
-        glitchBurst(550);
-        shake();
-        beep(1568, 0.12, "square", 0.12);
-        later(160, function () { beep(1568, 0.12, "square", 0.12); });
-        later(340, function () { beep(2093, 0.22, "square", 0.12); });
-        var rv = $("rv-title");
-        (function rvGlitch() {
+        /* fake front-camera viewfinder first: crosshair, red REC dot, radar —
+           about half a second of "live feed", then it freezes on the photo */
+        $("camview").classList.remove("hidden");
+        beep(1250, 0.06, "square", 0.07);
+        later(T.camDur, function () {
+          if (!running) return;
+          $("camview").classList.add("hidden");
+          $("reveal").classList.remove("hidden");
+          buzz([150, 70, 150, 70, 420]); /* longest buzz of the sequence, with the freeze-frame */
+          /* the music lands exactly with the photo — not a beat before */
+          if (soundOn) {
+            initAudio();
+            if (AC && AC.state === "suspended") { try { AC.resume(); } catch (e) {} }
+            startTrack();
+          }
+          rainTarget = 0.3;
+          rgbGlitch();
+          glitchBurst(550);
+          shake();
+          beep(1568, 0.12, "square", 0.12);
+          later(160, function () { beep(1568, 0.12, "square", 0.12); });
+          later(340, function () { beep(2093, 0.22, "square", 0.12); });
+          var rv = $("rv-title");
+          (function rvGlitch() {
+            if (!running || $("reveal").classList.contains("hidden")) return;
+            rv.classList.add("on");
+            setTimeout(function () { rv.classList.remove("on"); }, ri(150, 340));
+            later(rnd(2600, 5600), rvGlitch);
+          })();
+          /* the surveillance file types itself over the frozen photo */
+          typeId();
+          /* the reveal has its own buttons — keep the control bar out of the frame */
+          $("controls").classList.add("away");
+        });
+      }
+
+      /* typewriter identification over the photo: target, the viewer's real
+         device model and battery, the converged fake GPS fix, fictional
+         camera metadata and a stamp with the real date and time */
+      function typeId() {
+        var el = $("rv-id");
+        if (!el) return;
+        el.innerHTML = "";
+        var now = new Date();
+        var dateStr = pad2(now.getDate()) + "/" + pad2(now.getMonth() + 1) + "/" + now.getFullYear();
+        var lines = ["> ALVO IDENTIFICADO", "> DISPOSITIVO: " + deviceInfo.model.toUpperCase()];
+        if (deviceInfo.battery !== null) lines.push("> BATERIA: " + deviceInfo.battery + "%");
+        lines.push("> COORDENADAS: " + coordsStr());
+        lines.push("> CÂMARA FRONTAL · ISO 800 · 1/60 · f/1.9");
+        lines.push("> REGISTO: " + dateStr + " · " + timeStr(now));
+        lines.push("> ESTADO: LOCALIZADO");
+        var li = 0;
+        (function typeLine() {
           if (!running || $("reveal").classList.contains("hidden")) return;
-          rv.classList.add("on");
-          setTimeout(function () { rv.classList.remove("on"); }, ri(150, 340));
-          later(rnd(2600, 5600), rvGlitch);
+          if (li >= lines.length) {
+            var cur = document.createElement("div");
+            cur.innerHTML = "&gt; <span class=\"cursor\">▮</span>";
+            el.appendChild(cur);
+            return;
+          }
+          var div = document.createElement("div");
+          el.appendChild(div);
+          var text = lines[li], ci = 0;
+          (function step() {
+            if (!running || $("reveal").classList.contains("hidden")) return;
+            ci++;
+            div.textContent = text.slice(0, ci) + (ci < text.length ? "▌" : "");
+            if (ci < text.length) later(REDUCED ? 0 : 15, step);
+            else { li++; later(170, typeLine); }
+          })();
         })();
-        /* the reveal has its own buttons — keep the control bar out of the frame */
-        $("controls").classList.add("away");
       }
 
       function stopSim() {
         running = false;
+        buzz(0); /* cancel any pattern still playing */
         clearAllTimers();
         stopTrack();
         stopAudio();
@@ -1321,11 +1709,12 @@
         if (!autoMode && document.fullscreenElement) {
           try { document.exitFullscreen(); } catch (e) {}
         }
-        world.classList.remove("glitching", "slice", "shake");
+        world.classList.remove("glitching", "slice", "shake", "rgbsplit");
         $("flash").classList.remove("on");
         $("boot").classList.add("hidden");
         $("alert").classList.add("hidden");
         $("takeover").classList.add("hidden");
+        $("camview").classList.add("hidden");
         $("reveal").classList.add("hidden");
         $("hud").classList.add("hidden");
         $("controls").classList.add("hidden");
@@ -1406,8 +1795,8 @@
       }
       function setSound(on) {
         soundOn = on;
-        $("btn-sound").textContent = "SOUND: " + (on ? "ON" : "OFF");
-        $("btn-sound2").textContent = "SOUND: " + (on ? "ON" : "OFF");
+        $("btn-sound").textContent = "SOM: " + (on ? "LIGADO" : "DESLIGADO");
+        $("btn-sound2").textContent = "SOM: " + (on ? "LIGADO" : "DESLIGADO");
         if (!on) { stopTrack(); stopAudio(); }
         else if (running) { initAudio(); if (AC && AC.state === "suspended") AC.resume(); setHum(0.05); if (!$("reveal").classList.contains("hidden")) startTrack(); }
       }
