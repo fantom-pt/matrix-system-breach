@@ -623,7 +623,9 @@
           Simulação feita para entretenimento. Não acede a dados, contas,
           permissões ou sistemas do dispositivo — é só uma cena a correr no ecrã.
           A trilha é uma composição original em estilo phonk, sintetizada ao vivo
-          no navegador; por regra dos navegadores, o som só arranca no primeiro toque.
+          no navegador, e entra no momento em que a foto do operador aparece;
+          por regra dos navegadores, o som precisa de um primeiro toque no ecrã
+          para ser desbloqueado.
           Toca no ecrã durante a simulação para veres os controlos.
         </p>
       </div>
@@ -827,10 +829,12 @@
          files, nothing lifted from any existing song): a dark drift-phonk
          groove in D minor at 138 BPM — cowbell lead riff, 808 bass, hard
          kick, snare and hats, a low synth pad and a chopped formant "voice"
-         answering the riff. Browsers only allow audio after a user gesture,
-         so in auto mode the track kicks in on the first touch — the same
-         touch that triggers fullscreen — and then loops over the operator
-         reveal until the page is closed or the sound is switched off. */
+         answering the riff. The track is timed to the photo: it starts the
+         moment the operator reveal appears and loops over it until the page
+         is closed or the sound is switched off. Browsers only allow audio
+         after a user gesture, so a first touch merely unlocks the audio
+         context; if the photo is already on screen by then, that same touch
+         starts the track immediately. */
       var TRK_BPM = 138, TRK_STEP = 60 / TRK_BPM / 4; /* seconds per 16th note */
       var trackTimer = null, trackStep = 0, trackNext = 0, trackPlaying = false;
       /* cowbell riff: [step, midi note] across a 4-bar loop (64 steps) */
@@ -1191,7 +1195,7 @@
            the first pointerdown unlocks it quietly (see controls handler). */
         if (!autoMode) initAudio();
         if (AC && AC.state === "suspended") AC.resume();
-        startTrack();
+        /* no track yet: the music is saved for the photo reveal (showReveal) */
         setHum(0.035);
         requestWake();
 
@@ -1285,6 +1289,12 @@
         if (!running) return;
         $("takeover").classList.add("hidden");
         $("reveal").classList.remove("hidden");
+        /* the music lands exactly with the photo — not a beat before */
+        if (soundOn) {
+          initAudio();
+          if (AC && AC.state === "suspended") { try { AC.resume(); } catch (e) {} }
+          startTrack();
+        }
         rainTarget = 0.3;
         glitchBurst(550);
         shake();
@@ -1347,11 +1357,13 @@
         enterFullscreen();
         if (!running) return;
         if (autoMode) {
-          /* first touch quietly unlocks audio — no prompt, no visible change */
+          /* first touch quietly unlocks audio — no prompt, no visible change.
+             The track itself waits for the photo; if the photo is already on
+             screen, this touch is what starts the music. */
           if (soundOn) {
             initAudio();
             if (AC && AC.state === "suspended") AC.resume();
-            startTrack();
+            if (!$("reveal").classList.contains("hidden")) startTrack();
           }
           if (e.target.closest("button")) return;
           /* secret gesture: 4 quick taps in the bottom-right corner */
@@ -1397,7 +1409,7 @@
         $("btn-sound").textContent = "SOUND: " + (on ? "ON" : "OFF");
         $("btn-sound2").textContent = "SOUND: " + (on ? "ON" : "OFF");
         if (!on) { stopTrack(); stopAudio(); }
-        else if (running) { initAudio(); if (AC && AC.state === "suspended") AC.resume(); setHum(0.05); startTrack(); }
+        else if (running) { initAudio(); if (AC && AC.state === "suspended") AC.resume(); setHum(0.05); if (!$("reveal").classList.contains("hidden")) startTrack(); }
       }
 
       $("btn-start").addEventListener("click", startSim);
