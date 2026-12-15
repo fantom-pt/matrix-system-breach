@@ -620,8 +620,10 @@
           <button class="btn" id="btn-fs" type="button">[ FULLSCREEN ]</button>
         </div>
         <p class="menu-note">
-          Simulação 100% visual, feita para entretenimento. Não acede a dados, contas,
+          Simulação feita para entretenimento. Não acede a dados, contas,
           permissões ou sistemas do dispositivo — é só uma cena a correr no ecrã.
+          A trilha é uma composição original em estilo phonk, sintetizada ao vivo
+          no navegador; por regra dos navegadores, o som só arranca no primeiro toque.
           Toca no ecrã durante a simulação para veres os controlos.
         </p>
       </div>
@@ -735,7 +737,7 @@
       }, 3400);
 
       /* ============================== AUDIO (WebAudio, synthesized) ============================== */
-      var AC = null, master = null, humOsc = null, humGain = null;
+      var AC = null, master = null, humOsc = null, humGain = null, trackBus = null;
       var soundOn = true;
 
       function initAudio() {
@@ -748,6 +750,10 @@
             master = AC.createGain();
             master.gain.value = 0.5;
             master.connect(AC.destination);
+            /* bus for the original phonk-style track (see startTrack) */
+            trackBus = AC.createGain();
+            trackBus.gain.value = 0.9;
+            trackBus.connect(master);
             /* low machine hum */
             humOsc = AC.createOscillator();
             humOsc.type = "sawtooth";
@@ -814,6 +820,163 @@
       function stopAudio() {
         setHum(0);
         if (AC) { try { AC.suspend(); } catch (e) {} }
+      }
+
+      /* ================= ORIGINAL TRACK — phonk-style, synthesized live =================
+         An original composition written for this page (no samples, no audio
+         files, nothing lifted from any existing song): a dark drift-phonk
+         groove in D minor at 138 BPM — cowbell lead riff, 808 bass, hard
+         kick, snare and hats, a low synth pad and a chopped formant "voice"
+         answering the riff. Browsers only allow audio after a user gesture,
+         so in auto mode the track kicks in on the first touch — the same
+         touch that triggers fullscreen — and then loops over the operator
+         reveal until the page is closed or the sound is switched off. */
+      var TRK_BPM = 138, TRK_STEP = 60 / TRK_BPM / 4; /* seconds per 16th note */
+      var trackTimer = null, trackStep = 0, trackNext = 0, trackPlaying = false;
+      /* cowbell riff: [step, midi note] across a 4-bar loop (64 steps) */
+      var COWBELL = [
+        [0, 74], [3, 74], [6, 77], [8, 74], [11, 72], [14, 69],
+        [16, 74], [19, 74], [22, 77], [24, 79], [27, 77], [30, 76],
+        [32, 74], [35, 74], [38, 77], [40, 81], [43, 79], [46, 77],
+        [48, 76], [51, 77], [54, 74], [56, 72], [59, 69], [62, 69]
+      ];
+      /* formant voice chops answering the riff in bar 4 */
+      var CHOPS = [[52, 57], [57, 60], [60, 62]];
+      var BASS_ROOTS = [38, 38, 34, 33];        /* D2 · D2 · Bb1 · A1, one per bar */
+      var PAD_CHORDS = [[50, 53, 57], [50, 53, 57], [46, 50, 53], [45, 49, 52]]; /* Dm Dm Bb A */
+      var _noiseBuf = null;
+
+      function mtof(m) { return 440 * Math.pow(2, (m - 69) / 12); }
+      function noiseSrc() {
+        if (!_noiseBuf) {
+          _noiseBuf = AC.createBuffer(1, AC.sampleRate, AC.sampleRate);
+          var d = _noiseBuf.getChannelData(0);
+          for (var i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+        }
+        var s = AC.createBufferSource();
+        s.buffer = _noiseBuf; s.loop = true;
+        return s;
+      }
+      function trkKick(t) {
+        var o = AC.createOscillator(), g = AC.createGain();
+        o.type = "sine";
+        o.frequency.setValueAtTime(165, t);
+        o.frequency.exponentialRampToValueAtTime(42, t + 0.11);
+        g.gain.setValueAtTime(0.55, t);
+        g.gain.exponentialRampToValueAtTime(0.001, t + 0.26);
+        o.connect(g); g.connect(trackBus);
+        o.start(t); o.stop(t + 0.28);
+      }
+      function trkSnare(t) {
+        var n = noiseSrc(), bp = AC.createBiquadFilter(), g = AC.createGain();
+        bp.type = "bandpass"; bp.frequency.value = 1900; bp.Q.value = 0.8;
+        g.gain.setValueAtTime(0.28, t);
+        g.gain.exponentialRampToValueAtTime(0.001, t + 0.16);
+        n.connect(bp); bp.connect(g); g.connect(trackBus);
+        n.start(t); n.stop(t + 0.18);
+        var o = AC.createOscillator(), g2 = AC.createGain();
+        o.type = "triangle"; o.frequency.value = 196;
+        g2.gain.setValueAtTime(0.14, t);
+        g2.gain.exponentialRampToValueAtTime(0.001, t + 0.09);
+        o.connect(g2); g2.connect(trackBus);
+        o.start(t); o.stop(t + 0.1);
+      }
+      function trkHat(t, open) {
+        var n = noiseSrc(), hp = AC.createBiquadFilter(), g = AC.createGain();
+        hp.type = "highpass"; hp.frequency.value = 7800;
+        var dur = open ? 0.28 : 0.045;
+        g.gain.setValueAtTime(open ? 0.09 : 0.07, t);
+        g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+        n.connect(hp); hp.connect(g); g.connect(trackBus);
+        n.start(t); n.stop(t + dur + 0.02);
+      }
+      function trkCowbell(midi, t) {
+        var f = mtof(midi);
+        var bp = AC.createBiquadFilter(), g = AC.createGain();
+        bp.type = "bandpass"; bp.frequency.value = f * 1.6; bp.Q.value = 1.0;
+        [1, 1.483].forEach(function (r) {
+          var o = AC.createOscillator();
+          o.type = "square"; o.frequency.value = f * r;
+          o.connect(bp); o.start(t); o.stop(t + 0.3);
+        });
+        g.gain.setValueAtTime(0.0001, t);
+        g.gain.exponentialRampToValueAtTime(0.13, t + 0.004);
+        g.gain.exponentialRampToValueAtTime(0.001, t + 0.27);
+        bp.connect(g); g.connect(trackBus);
+      }
+      function trk808(midi, t, dur) {
+        var f = mtof(midi);
+        var o = AC.createOscillator(), g = AC.createGain();
+        o.type = "sine";
+        o.frequency.setValueAtTime(f * 1.6, t);
+        o.frequency.exponentialRampToValueAtTime(f, t + 0.03);
+        g.gain.setValueAtTime(0.0001, t);
+        g.gain.exponentialRampToValueAtTime(0.42, t + 0.012);
+        g.gain.setValueAtTime(0.42, t + Math.max(0.02, dur - 0.09));
+        g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+        o.connect(g); g.connect(trackBus);
+        o.start(t); o.stop(t + dur + 0.02);
+      }
+      function trkPad(bar, t) {
+        var dur = TRK_STEP * 16;
+        PAD_CHORDS[bar].forEach(function (m) {
+          var o = AC.createOscillator(), lp = AC.createBiquadFilter(), g = AC.createGain();
+          o.type = "sawtooth"; o.frequency.value = mtof(m); o.detune.value = ri(-7, 7);
+          lp.type = "lowpass"; lp.frequency.value = 620;
+          g.gain.setValueAtTime(0.0001, t);
+          g.gain.linearRampToValueAtTime(0.026, t + 0.45);
+          g.gain.setValueAtTime(0.026, t + Math.max(0.5, dur - 0.4));
+          g.gain.linearRampToValueAtTime(0.0001, t + dur);
+          o.connect(lp); lp.connect(g); g.connect(trackBus);
+          o.start(t); o.stop(t + dur + 0.02);
+        });
+      }
+      function trkChop(midi, t) {
+        /* formant-filtered saw = a chopped sung "ah", purely synthesized */
+        var o = AC.createOscillator(), g = AC.createGain();
+        o.type = "sawtooth"; o.frequency.value = mtof(midi);
+        [[730, 80], [1090, 90], [2440, 120]].forEach(function (fm) {
+          var bp = AC.createBiquadFilter();
+          bp.type = "bandpass"; bp.frequency.value = fm[0];
+          bp.Q.value = Math.max(1, fm[0] / fm[1]);
+          o.connect(bp); bp.connect(g);
+        });
+        g.gain.setValueAtTime(0.0001, t);
+        g.gain.exponentialRampToValueAtTime(0.085, t + 0.03);
+        g.gain.exponentialRampToValueAtTime(0.001, t + 0.32);
+        g.connect(trackBus);
+        o.start(t); o.stop(t + 0.36);
+      }
+      function scheduleStep(step, t) {
+        var bar = Math.floor(step / 16), s16 = step % 16, i;
+        if (s16 === 0 || s16 === 4 || s16 === 8 || s16 === 12) trkKick(t);
+        if (s16 === 14 && bar % 2 === 1) trkKick(t);
+        if (s16 === 4 || s16 === 12) trkSnare(t);
+        if (s16 % 2 === 0) trkHat(t, s16 === 14 && bar === 3);
+        for (i = 0; i < COWBELL.length; i++) if (COWBELL[i][0] === step) trkCowbell(COWBELL[i][1], t);
+        for (i = 0; i < CHOPS.length; i++) if (CHOPS[i][0] === step) trkChop(CHOPS[i][1], t);
+        if (s16 === 0) { trk808(BASS_ROOTS[bar], t, TRK_STEP * 7); trkPad(bar, t); }
+        if (s16 === 8) trk808(BASS_ROOTS[bar], t, TRK_STEP * 6);
+        if (s16 === 11) trk808(BASS_ROOTS[bar], t, TRK_STEP * 3);
+      }
+      function startTrack() {
+        if (!AC || !trackBus || !soundOn || trackPlaying) return;
+        if (AC.state === "suspended") { try { AC.resume(); } catch (e) {} }
+        trackPlaying = true;
+        trackStep = 0;
+        trackNext = AC.currentTime + 0.08;
+        trackTimer = setInterval(function () {
+          if (!AC || AC.state !== "running") return;
+          while (trackNext < AC.currentTime + 0.14) {
+            try { scheduleStep(trackStep, trackNext); } catch (e) {}
+            trackNext += TRK_STEP;
+            trackStep = (trackStep + 1) % 64;
+          }
+        }, 27);
+      }
+      function stopTrack() {
+        trackPlaying = false;
+        if (trackTimer) { clearInterval(trackTimer); trackTimer = null; }
       }
 
       /* ============================== TIMERS ============================== */
@@ -1028,6 +1191,7 @@
            the first pointerdown unlocks it quietly (see controls handler). */
         if (!autoMode) initAudio();
         if (AC && AC.state === "suspended") AC.resume();
+        startTrack();
         setHum(0.035);
         requestWake();
 
@@ -1141,6 +1305,7 @@
       function stopSim() {
         running = false;
         clearAllTimers();
+        stopTrack();
         stopAudio();
         releaseWake();
         if (!autoMode && document.fullscreenElement) {
@@ -1186,6 +1351,7 @@
           if (soundOn) {
             initAudio();
             if (AC && AC.state === "suspended") AC.resume();
+            startTrack();
           }
           if (e.target.closest("button")) return;
           /* secret gesture: 4 quick taps in the bottom-right corner */
@@ -1230,8 +1396,8 @@
         soundOn = on;
         $("btn-sound").textContent = "SOUND: " + (on ? "ON" : "OFF");
         $("btn-sound2").textContent = "SOUND: " + (on ? "ON" : "OFF");
-        if (!on) { stopAudio(); }
-        else if (running) { initAudio(); if (AC && AC.state === "suspended") AC.resume(); setHum(0.05); }
+        if (!on) { stopTrack(); stopAudio(); }
+        else if (running) { initAudio(); if (AC && AC.state === "suspended") AC.resume(); setHum(0.05); startTrack(); }
       }
 
       $("btn-start").addEventListener("click", startSim);
